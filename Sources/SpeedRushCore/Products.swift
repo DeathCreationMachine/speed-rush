@@ -32,7 +32,7 @@ public enum Products {
     public static let packAurora = prefix + "pack.aurora"
 
     public static let all: [ProductInfo] = [
-        .init(id: removeAds, kind: .nonConsumable, titleKey: "iap.removeads", fallbackTitle: "Remove Ads", usdPrice: "4.99", gems: 0, coins: 0, cars: [], cosmetics: [], removesAds: true),
+        .init(id: removeAds, kind: .nonConsumable, titleKey: "iap.removeads", fallbackTitle: "Remove Ads", usdPrice: "3.99", gems: 0, coins: 0, cars: [], cosmetics: [], removesAds: true),
         .init(id: gems100, kind: .consumable, titleKey: "iap.gems100", fallbackTitle: "100 Rush Gems", usdPrice: "0.99", gems: 100, coins: 0, cars: [], cosmetics: [], removesAds: false),
         .init(id: gems550, kind: .consumable, titleKey: "iap.gems550", fallbackTitle: "550 Rush Gems", usdPrice: "3.99", gems: 550, coins: 0, cars: [], cosmetics: [], removesAds: false),
         .init(id: gems1200, kind: .consumable, titleKey: "iap.gems1200", fallbackTitle: "1,200 Rush Gems", usdPrice: "7.99", gems: 1200, coins: 0, cars: [], cosmetics: [], removesAds: false),

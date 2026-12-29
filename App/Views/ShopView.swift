@@ -2,9 +2,9 @@ import SwiftUI
 import SpeedRushCore
 
 enum Links {
-    static let privacy = URL(string: "https://deathcreationmachine.github.io/speedrush/privacy.html")!
-    static let terms = URL(string: "https://deathcreationmachine.github.io/speedrush/terms.html")!
-    static let support = URL(string: "https://deathcreationmachine.github.io/speedrush/support.html")!
+    static let privacy = URL(string: "https://deathcreationmachine.github.io/speed-rush/privacy.html")!
+    static let terms = URL(string: "https://deathcreationmachine.github.io/speed-rush/terms.html")!
+    static let support = URL(string: "https://deathcreationmachine.github.io/speed-rush/support.html")!
     static let eula = URL(string: "https://www.apple.com/legal/internet-services/itunes/dev/stdeula/")!
     static let mail = URL(string: "mailto:squidsaifsupport@gmail.com")!
 }

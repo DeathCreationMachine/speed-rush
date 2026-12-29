@@ -146,7 +146,8 @@ public struct PlayerProfile: Codable, Equatable, Sendable {
         totals.playSeconds += run.duration
         carRuns[carID, default: 0] += 1
         environmentsSeen.formUnion(run.environmentsSeen)
-        let earned = run.coins + Int(run.distance / 50)
+        // pickups + distance + skill bonus (competitor reviews ask for score/skill to pay out, not just time)
+        let earned = run.coins + Int(run.distance / 50) + run.nearMisses * 2 + run.bestCombo * 5
         coins += earned
         let newBestD = run.distance > bestDistance
         let newBestS = run.score > bestScore

@@ -14,7 +14,7 @@ final class ProfileTests: XCTestCase {
         let data = try JSONEncoder().encode(p)
         let q = try JSONDecoder().decode(PlayerProfile.self, from: data)
         XCTAssertEqual(p, q)
-        XCTAssertEqual(q.coins, 500 + 40 + 30 + (q.level - 1) * 250)
+        XCTAssertEqual(q.coins, 500 + 40 + 30 + 5 * 2 + 4 * 5 + (q.level - 1) * 250)
         XCTAssertEqual(q.bestDistance, 1500)
     }
 

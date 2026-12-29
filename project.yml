@@ -54,7 +54,7 @@ targets:
       - package: GoogleMobileAds
         product: GoogleMobileAds
       - package: UserMessagingPlatform
-        product: UserMessagingPlatform
+        product: GoogleUserMessagingPlatform
       - package: PostHog
         product: PostHog
       - sdk: GameKit.framework
