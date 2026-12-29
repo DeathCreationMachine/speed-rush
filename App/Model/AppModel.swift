@@ -183,6 +183,7 @@ final class AppModel: ObservableObject {
             if ok, self.profile.claimBonusReward(today: self.today) != nil {
                 self.save(); Haptics.success(); AudioManager.shared.play("reward")
             }
+            if !ok { self.toast = L("ads.unavailable", "No ad available right now - try again in a moment") }
             completion(ok)
         }
     }

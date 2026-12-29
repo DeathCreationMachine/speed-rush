@@ -172,7 +172,9 @@ final class GameController: ObservableObject {
             AudioManager.shared.play("reward")
         }
         if viaAd {
-            AdsManager.shared.showRewarded(placement: "revive") { ok in if ok { doRevive() } }
+            AdsManager.shared.showRewarded(placement: "revive") { [weak self] ok in
+                if ok { doRevive() } else { self?.app?.toast = L("ads.unavailable", "No ad available right now - try again in a moment") }
+            }
         } else { doRevive() }
     }
 
@@ -194,7 +196,8 @@ final class GameController: ObservableObject {
     func doubleCoins() {
         guard let app, !doubled, let r = reward else { return }
         AdsManager.shared.showRewarded(placement: "double_coins") { [weak self] ok in
-            guard ok, let self else { return }
+            guard let self else { return }
+            guard ok else { app.toast = L("ads.unavailable", "No ad available right now - try again in a moment"); return }
             app.profile.grantBonusCoins(r.coins)
             app.save()
             self.doubled = true

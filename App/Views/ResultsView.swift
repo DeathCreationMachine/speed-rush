@@ -47,6 +47,8 @@ struct ResultsView: View {
         }
         .onAppear {
             game.finalize()
+            // first natural break: consent + ATT + ad SDK start (never on first launch)
+            if !LaunchArgs.uiTesting { AdsManager.shared.startIfNeeded(from: UIApplication.topViewController()) }
             withAnimation(.spring(response: 0.5, dampingFraction: 0.6).delay(0.15)) { appear = true }
             if game.reward?.newBestScore == true { Haptics.success(); AudioManager.shared.play("reward") }
         }
