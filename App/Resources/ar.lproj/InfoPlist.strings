@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Speed Rush";
+"NSUserTrackingUsageDescription" = "يُستخدم هذا المعرّف لعرض إعلانات أكثر ملاءمة لك وقياس أدائها. يمكنك اللعب بشكل كامل حتى إن رفضت.";
+"NSMotionUsageDescription" = "يُستخدم مستشعر الحركة فقط عند تفعيل التوجيه بالإمالة لتوجيه سيارتك.";

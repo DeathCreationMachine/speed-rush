@@ -1,0 +1,89 @@
+name: Simulator Visual QA
+on:
+  workflow_dispatch:
+    inputs:
+      runner:
+        description: "Free GitHub-hosted macOS runner label (macos-latest, macos-26, macos-15, macos-15-intel, macos-26-intel)"
+        required: false
+        default: "macos-15-intel"
+concurrency:
+  group: visualqa-${{ inputs.runner || 'macos-15-intel' }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: write
+jobs:
+  visual-qa:
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
+    timeout-minutes: 90
+    steps:
+      - name: First runner wins (cancel the other parallel runs)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          me=${{ github.run_id }}
+          runs=$(gh api "repos/${{ github.repository }}/actions/workflows/visual-qa.yml/runs?per_page=30" \
+            --jq '.workflow_runs[] | select(.status=="queued" or .status=="in_progress" or .status=="waiting" or .status=="pending") | "\(.id) \(.status)"')
+          echo "$runs"
+          while read -r id st; do
+            [ -z "$id" ] || [ "$id" = "$me" ] && continue
+            if [ "$st" = "in_progress" ] && [ "$id" -lt "$me" ]; then
+              started=$(gh api "repos/${{ github.repository }}/actions/runs/$id/jobs" --jq '[.jobs[] | select(.status=="in_progress" or .status=="completed")] | length')
+              if [ "$started" -gt 0 ]; then echo "::error::Run $id already building; stopping this one"; exit 1; fi
+            fi
+          done <<< "$runs"
+          while read -r id st; do
+            [ -z "$id" ] || [ "$id" = "$me" ] && continue
+            echo "Cancelling run $id ($st)"; gh api -X POST "repos/${{ github.repository }}/actions/runs/$id/cancel" || true
+          done <<< "$runs"
+      - uses: actions/checkout@v4
+      - name: Select Xcode
+        run: |
+          echo "Runner: ${{ inputs.runner || 'macos-15-intel' }} ($(uname -m))"
+          ls -d /Applications/Xcode*.app || true
+          latest=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -viE 'beta|rc' | sort -V | tail -1 || true)
+          if [ -z "$latest" ]; then latest=$(ls -d /Applications/Xcode_*.app | grep -viE 'beta|rc' | sort -V | tail -1); fi
+          sudo xcode-select -s "$latest"
+          xcodebuild -version
+      - name: Install XcodeGen & generate project
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
+          "$RUNNER_TEMP/xcodegen/xcodegen/bin/xcodegen" generate
+      - name: Build and capture screenshots
+        run: |
+          set -o pipefail
+          UDID=$(xcrun simctl list devices available | grep -E 'iPhone (17|16) Pro \(' | grep -v Max | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          [ -z "$UDID" ] && UDID=$(xcrun simctl list devices available | grep -E 'iPhone' | head -1 | sed -E 's/.*\(([0-9A-F-]{36})\).*/\1/')
+          echo "Simulator: $(xcrun simctl list devices | grep $UDID)"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl status_bar "$UDID" override --time "9:41" --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3 || true
+          xcodebuild test -project SpeedRush.xcodeproj -scheme SpeedRush -destination "platform=iOS Simulator,id=$UDID" \
+            -resultBundlePath qa.xcresult CODE_SIGNING_ALLOWED=NO 2>&1 | tee test.log | grep -E "error:|Test Case|TEST (SUCCEEDED|FAILED)|BUILD FAILED" || true
+      - name: Extract screenshots
+        if: always()
+        run: |
+          mkdir -p qa-screenshots extracted
+          xcrun xcresulttool export attachments --path qa.xcresult --output-path extracted || true
+          python3 - <<'PY'
+          import json, os, shutil
+          m = os.path.join("extracted", "manifest.json")
+          if os.path.exists(m):
+              for e in json.load(open(m)):
+                  for a in e.get("attachments", []):
+                      n = a.get("suggestedHumanReadableName", ""); f = a.get("exportedFileName", "")
+                      key = n.replace("/", "_").replace(" ", "_")
+                      src = os.path.join("extracted", f)
+                      if os.path.exists(src) and key[:2].isdigit():
+                          shutil.copy2(src, os.path.join("qa-screenshots", key + ".png"))
+          print(sorted(os.listdir("qa-screenshots")))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: qa-screenshots
+          path: |
+            qa-screenshots/*.png
+            test.log
+          retention-days: 14

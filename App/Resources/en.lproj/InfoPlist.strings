@@ -1,0 +1,3 @@
+"CFBundleDisplayName" = "Speed Rush";
+"NSUserTrackingUsageDescription" = "Allow tracking so the ads that keep Speed Rush free can be more relevant to you. You can still play everything if you say no.";
+"NSMotionUsageDescription" = "Speed Rush uses motion only for the optional tilt steering you can turn on in Settings.";

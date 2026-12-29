@@ -1,0 +1,160 @@
+name: TestFlight
+on:
+  workflow_dispatch:
+    inputs:
+      marketing_version:
+        description: "Version (empty = project.yml value)"
+        required: false
+        default: ""
+      build_number:
+        description: "Build number (empty = highest build in App Store Connect + 1)"
+        required: false
+        default: ""
+      runner:
+        description: "Free GitHub-hosted macOS runner label (macos-latest, macos-26, macos-15, macos-15-intel, macos-26-intel)"
+        required: false
+        default: "macos-15-intel"
+concurrency:
+  group: testflight-${{ inputs.runner || 'macos-15-intel' }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+  actions: write
+jobs:
+  upload:
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
+    timeout-minutes: 60
+    env:
+      ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+      ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      BUNDLE_ID: com.khalidsaif.speedrush
+    steps:
+      - name: First runner wins (cancel the other parallel runs)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          me=${{ github.run_id }}
+          runs=$(gh api "repos/${{ github.repository }}/actions/workflows/testflight.yml/runs?per_page=30" \
+            --jq '.workflow_runs[] | select(.status=="queued" or .status=="in_progress" or .status=="waiting" or .status=="pending") | "\(.id) \(.status)"')
+          echo "$runs"
+          while read -r id st; do
+            [ -z "$id" ] || [ "$id" = "$me" ] && continue
+            if [ "$st" = "in_progress" ] && [ "$id" -lt "$me" ]; then
+              started=$(gh api "repos/${{ github.repository }}/actions/runs/$id/jobs" --jq '[.jobs[] | select(.status=="in_progress" or .status=="completed")] | length')
+              if [ "$started" -gt 0 ]; then echo "::error::Run $id already building; stopping this one"; exit 1; fi
+            fi
+          done <<< "$runs"
+          while read -r id st; do
+            [ -z "$id" ] || [ "$id" = "$me" ] && continue
+            echo "Cancelling run $id ($st)"; gh api -X POST "repos/${{ github.repository }}/actions/runs/$id/cancel" || true
+          done <<< "$runs"
+      - uses: actions/checkout@v4
+      - name: Check secrets
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+          DIST_P12_B64: ${{ secrets.DIST_P12_B64 }}
+          DIST_P12_PASSWORD: ${{ secrets.DIST_P12_PASSWORD }}
+          PROFILES_TGZ_B64: ${{ secrets.PROFILES_TGZ_B64 }}
+        run: |
+          missing=0
+          for name in ASC_KEY_ID ASC_ISSUER_ID APPLE_TEAM_ID ASC_KEY_P8 DIST_P12_B64 DIST_P12_PASSWORD PROFILES_TGZ_B64; do
+            if [ -z "${!name}" ]; then echo "::error::Missing secret $name"; missing=1; fi
+          done
+          exit $missing
+      - name: Select Xcode (needs the iOS 26 SDK for uploads)
+        run: |
+          echo "Runner: ${{ inputs.runner || 'macos-15-intel' }} ($(uname -m))"
+          latest=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | grep -viE 'beta|rc' | sort -V | tail -1 || true)
+          if [ -z "$latest" ]; then echo "::error::No Xcode 26.x on this runner"; exit 1; fi
+          sudo xcode-select -s "$latest"
+          xcodebuild -version
+      - name: Build number
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          python3 -m venv "$RUNNER_TEMP/civenv"
+          "$RUNNER_TEMP/civenv/bin/pip" install --quiet pyjwt cryptography requests
+          if [ -n "${{ inputs.build_number }}" ]; then n="${{ inputs.build_number }}"; else n=$("$RUNNER_TEMP/civenv/bin/python" ci/next_build_number.py "$BUNDLE_ID"); fi
+          echo "BUILD_NUMBER=$n" >> "$GITHUB_ENV"
+          echo "Build number: $n"
+      - name: Install XcodeGen & generate project
+        run: |
+          curl -fsSL -o "$RUNNER_TEMP/xcodegen.zip" https://github.com/yonaskolb/XcodeGen/releases/download/2.44.1/xcodegen.zip
+          unzip -q "$RUNNER_TEMP/xcodegen.zip" -d "$RUNNER_TEMP/xcodegen"
+          "$RUNNER_TEMP/xcodegen/xcodegen/bin/xcodegen" generate
+      - name: Write API key
+        env:
+          ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          key="$RUNNER_TEMP/AuthKey_${ASC_KEY_ID}.p8"
+          if printf '%s' "$ASC_KEY_P8" | grep -q "BEGIN PRIVATE KEY"; then printf '%s\n' "$ASC_KEY_P8" > "$key"; else printf '%s' "$ASC_KEY_P8" | base64 --decode > "$key"; fi
+          chmod 600 "$key"
+          echo "ASC_KEY_PATH=$key" >> "$GITHUB_ENV"
+      - name: Install distribution certificate + App Store profile
+        env:
+          DIST_P12_B64: ${{ secrets.DIST_P12_B64 }}
+          DIST_P12_PASSWORD: ${{ secrets.DIST_P12_PASSWORD }}
+          PROFILES_TGZ_B64: ${{ secrets.PROFILES_TGZ_B64 }}
+        run: bash ci/install-signing.sh
+      - name: Archive (manual App Store signing)
+        run: |
+          set -o pipefail
+          version_args=()
+          if [ -n "${{ inputs.marketing_version }}" ]; then version_args=(MARKETING_VERSION="${{ inputs.marketing_version }}"); fi
+          xcodebuild archive -project SpeedRush.xcodeproj -scheme SpeedRush -configuration Release \
+            -destination "generic/platform=iOS" -archivePath "$RUNNER_TEMP/SpeedRush.xcarchive" \
+            DEVELOPMENT_TEAM="$APPLE_TEAM_ID" CODE_SIGN_STYLE=Manual \
+            CODE_SIGN_IDENTITY="Apple Distribution" \
+            OTHER_CODE_SIGN_FLAGS="--keychain $CI_KEYCHAIN" \
+            'PROVISIONING_PROFILE_SPECIFIER=$(CI_PROFILE_$(TARGET_NAME))' \
+            "CI_PROFILE_SpeedRush=speedrush AppStore CI" \
+            CURRENT_PROJECT_VERSION="$BUILD_NUMBER" "${version_args[@]}" \
+            2>&1 | tee archive.log | grep -E "error:|ARCHIVE (SUCCEEDED|FAILED)" || true
+          grep -q "ARCHIVE SUCCEEDED" archive.log
+      - name: Verify archive
+        run: |
+          app=$(ls -d "$RUNNER_TEMP"/SpeedRush.xcarchive/Products/Applications/*.app | head -1)
+          echo "Version: $(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$app/Info.plist") ($(/usr/libexec/PlistBuddy -c 'Print :CFBundleVersion' "$app/Info.plist"))"
+          /usr/libexec/PlistBuddy -c 'Print :UIDeviceFamily' "$app/Info.plist"
+          ls "$app" | grep -E 'ChakraPetch-Bold.ttf|car_vortex.usdz|engine_loop.wav|ar.lproj' || { echo "::error::resources missing"; exit 1; }
+      - name: Export & upload to App Store Connect (TestFlight only)
+        run: |
+          set -o pipefail
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>upload</string>
+            <key>teamID</key><string>${APPLE_TEAM_ID}</string>
+            <key>signingStyle</key><string>manual</string>
+            <key>signingCertificate</key><string>Apple Distribution</string>
+            <key>provisioningProfiles</key><dict>
+              <key>com.khalidsaif.speedrush</key><string>speedrush AppStore CI</string>
+            </dict>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive -archivePath "$RUNNER_TEMP/SpeedRush.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" -exportPath "$RUNNER_TEMP/export" \
+            -authenticationKeyPath "$ASC_KEY_PATH" -authenticationKeyID "$ASC_KEY_ID" -authenticationKeyIssuerID "$ASC_ISSUER_ID" \
+            2>&1 | tee export.log | grep -E "error:|EXPORT (SUCCEEDED|FAILED)|Upload|UPLOAD" || true
+          grep -q "EXPORT SUCCEEDED" export.log
+          if grep -q "Upload succeeded\|UPLOAD SUCCEEDED\|Uploaded package" export.log; then echo "UPLOAD SUCCEEDED"; fi
+          echo "### Uploaded build $BUILD_NUMBER to App Store Connect (TestFlight). Not submitted for review." >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: testflight-logs
+          path: |
+            archive.log
+            export.log
+          retention-days: 7
+      - name: Remove signing material
+        if: always()
+        run: |
+          rm -rf "$RUNNER_TEMP"/AuthKey_*.p8 "$RUNNER_TEMP/profiles"
+          [ -n "${CI_KEYCHAIN:-}" ] && security delete-keychain "$CI_KEYCHAIN" || true
