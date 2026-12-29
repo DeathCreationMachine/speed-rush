@@ -31,7 +31,7 @@ final class StoreManager: ObservableObject {
             .with(purchasesAreCompletedBy: .myApp, storeKitVersion: .storeKit2)
             .build())
         updates = Task { [weak self] in
-            for await result in Transaction.updates {
+            for await result in StoreKit.Transaction.updates {
                 await self?.handle(result, isRestore: false)
             }
         }
@@ -98,7 +98,7 @@ final class StoreManager: ObservableObject {
     func refreshEntitlements() async -> Int {
         var count = 0
         var owned = Set<String>()
-        for await result in Transaction.currentEntitlements {
+        for await result in StoreKit.Transaction.currentEntitlements {
             guard case .verified(let t) = result else { continue }
             if t.revocationDate == nil {
                 owned.insert(t.productID)
@@ -110,7 +110,7 @@ final class StoreManager: ObservableObject {
         return count
     }
 
-    private func handle(_ result: VerificationResult<Transaction>, isRestore: Bool) async {
+    private func handle(_ result: StoreKit.VerificationResult<StoreKit.Transaction>, isRestore: Bool) async {
         switch result {
         case .verified(let t):
             if t.revocationDate != nil {
