@@ -52,8 +52,9 @@ final class GameController: ObservableObject {
         let env = environment ?? Self.featuredEnvironment(runs: app.profile.totals.runs)
         startEnv = env
         let s = seed ?? UInt64.random(in: 1...UInt64.max / 2)
-        sim = RunSimulation(car: car, seed: s, environment: env)
-        renderer = RaceRenderer(car: car, loadout: app.profile.loadout(for: car.id), environment: env, tuning: sim.tuning)
+        let simulation = RunSimulation(car: car, seed: s, environment: env)
+        sim = simulation
+        renderer = RaceRenderer(car: car, loadout: app.profile.loadout(for: car.id), environment: env, tuning: simulation.tuning)
         hud.env = env
         showHint = !app.profile.tutorialDone
     }
