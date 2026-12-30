@@ -32,6 +32,7 @@ struct CurrencyPill: View {
         HStack(spacing: 6) {
             icon
             Text(Fmt.compact(value)).font(Theme.digits(17)).foregroundStyle(.white)
+                .lineLimit(1).fixedSize()
                 .contentTransition(.numericText())
             if action != nil {
                 Image(systemName: "plus").font(.system(size: 11, weight: .black)).foregroundStyle(.black)
@@ -39,6 +40,7 @@ struct CurrencyPill: View {
             }
         }
         .padding(.leading, 8).padding(.trailing, 6).frame(height: 36)
+        .fixedSize(horizontal: true, vertical: false)
         .background(Capsule().fill(.black.opacity(0.45)))
         .overlay(Capsule().stroke(.white.opacity(0.1)))
         .onTapGesture { action?() }
@@ -55,6 +57,7 @@ struct CurrencyBar: View {
                 .accessibilityIdentifier("gems")
         }
         .environment(\.layoutDirection, .leftToRight)
+        .layoutPriority(2)
     }
 }
 
@@ -110,6 +113,7 @@ struct ScreenHeader: View {
             .buttonStyle(PressStyle())
             .accessibilityIdentifier("back")
             Text(title.uppercased()).font(Theme.display(26)).foregroundStyle(.white).padding(.leading, 4)
+                .lineLimit(1).minimumScaleFactor(0.55)
             Spacer()
             CurrencyBar()
         }

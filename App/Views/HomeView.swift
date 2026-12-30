@@ -10,6 +10,7 @@ struct HomeView: View {
         ZStack {
             Theme.backdrop.ignoresSafeArea()
             ShowcaseView(showcase: showcase).ignoresSafeArea()
+                .environment(\.layoutDirection, .leftToRight)
             LinearGradient(colors: [.black.opacity(0.55), .clear, .clear, .black.opacity(0.9)], startPoint: .top, endPoint: .bottom)
                 .ignoresSafeArea().allowsHitTesting(false)
             VStack(spacing: 0) {

@@ -80,9 +80,11 @@ final class ShowcaseScene: ObservableObject {
             n.name = car.id
             turntable.addChildNode(n)
             carNode = n
-            n.opacity = 0
-            n.scale = SCNVector3(0.92, 0.92, 0.92)
-            n.runAction(.group([.fadeIn(duration: 0.25), .scale(to: 1, duration: 0.3)]))
+            if !LaunchArgs.uiTesting {
+                n.opacity = 0
+                n.scale = SCNVector3(0.92, 0.92, 0.92)
+                n.runAction(.group([.fadeIn(duration: 0.25), .scale(to: 1, duration: 0.3)]))
+            }
         } else if let n = carNode {
             ModelLibrary.shared.apply(loadout, car: car, to: n)
         }

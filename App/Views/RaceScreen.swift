@@ -5,6 +5,7 @@ import SpeedRushCore
 struct SceneHost: UIViewRepresentable {
     let scene: SCNScene
     let pov: SCNNode
+    var playing: Bool = true
     func makeUIView(context: Context) -> SCNView {
         let v = SCNView(frame: .zero)
         v.scene = scene
@@ -18,7 +19,10 @@ struct SceneHost: UIViewRepresentable {
         v.allowsCameraControl = false
         return v
     }
-    func updateUIView(_ uiView: SCNView, context: Context) {}
+    func updateUIView(_ uiView: SCNView, context: Context) {
+        // freeze the 3D scene behind the results card: saves battery and lets the UI go idle
+        if uiView.isPlaying != playing { uiView.isPlaying = playing; uiView.rendersContinuously = playing }
+    }
 }
 
 struct RaceScreen: View {
@@ -34,7 +38,7 @@ struct RaceScreen: View {
 
     var body: some View {
         ZStack {
-            SceneHost(scene: game.renderer.scene, pov: game.renderer.cameraNode)
+            SceneHost(scene: game.renderer.scene, pov: game.renderer.cameraNode, playing: game.phase != .results)
                 .ignoresSafeArea()
                 .gesture(steering)
             if game.phase == .racing || game.phase == .crashed || game.phase == .paused {
@@ -111,7 +115,7 @@ struct TutorialHint: View {
         .foregroundStyle(.white)
         .shadow(color: .black.opacity(0.6), radius: 6)
         .allowsHitTesting(false)
-        .onAppear { withAnimation(.easeInOut(duration: 0.8).repeatForever()) { pulse = true } }
+        .onAppear { if !LaunchArgs.uiTesting { withAnimation(.easeInOut(duration: 0.8).repeatForever()) { pulse = true } } }
     }
 }
 

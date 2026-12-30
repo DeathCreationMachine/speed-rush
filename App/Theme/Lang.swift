@@ -40,8 +40,8 @@ enum Fmt {
         m >= 1000 ? String(format: "%.2f km", locale: Lang.locale, m / 1000) : "\(int(Int(m))) m"
     }
     static func compact(_ n: Int) -> String {
-        if n >= 1_000_000 { return String(format: "%.1fM", locale: Lang.locale, Double(n) / 1_000_000) }
-        if n >= 10_000 { return String(format: "%.1fK", locale: Lang.locale, Double(n) / 1000) }
+        if n >= 1_000_000 { return String(format: "%.1fM", locale: Locale(identifier: "en_US_POSIX"), Double(n) / 1_000_000) }
+        if n >= 10_000 { return String(format: "%.1fK", locale: Locale(identifier: "en_US_POSIX"), Double(n) / 1000) }
         return int(n)
     }
 }

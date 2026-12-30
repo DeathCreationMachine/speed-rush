@@ -17,6 +17,7 @@ struct GarageView: View {
         ZStack(alignment: .top) {
             Theme.backdrop.ignoresSafeArea()
             ShowcaseView(showcase: showcase).frame(height: 340).padding(.top, 40)
+                .environment(\.layoutDirection, .leftToRight)
             VStack(spacing: 0) {
                 ScreenHeader(title: L("menu.garage", "Garage"))
                 HStack {
