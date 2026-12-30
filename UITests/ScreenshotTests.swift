@@ -18,6 +18,10 @@ final class ScreenshotTests: XCTestCase {
         a.name = name
         a.lifetime = .keepAlways
         add(a)
+        // also drop a copy on the host so shots survive a later hang/timeout
+        let dir = URL(fileURLWithPath: "/tmp/srqa")
+        try? FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        try? app.screenshot().pngRepresentation.write(to: dir.appendingPathComponent(name + ".png"))
     }
 
     func test01Home() {
@@ -69,7 +73,7 @@ final class ScreenshotTests: XCTestCase {
         snap(app, "07_results", wait: 2)
     }
 
-    func test08Garage() {
+    func test90Garage() {
         let app = launch("garage")
         XCTAssertTrue(app.buttons["back"].waitForExistence(timeout: 10))
         snap(app, "08_garage", wait: 3)
