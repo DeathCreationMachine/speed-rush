@@ -67,7 +67,7 @@ final class ScreenshotTests: XCTestCase {
         snap(app, "06_nitro", wait: 1.2)
     }
 
-    func test07CrashResults() {
+    func test88CrashResults() {
         let app = launch("crash", extra: ["-env", "downtown"])
         XCTAssertTrue(app.buttons["retry"].waitForExistence(timeout: 20))
         snap(app, "07_results", wait: 2)
@@ -83,7 +83,7 @@ final class ScreenshotTests: XCTestCase {
         snap(app, "08c_customize", wait: 2)
     }
 
-    func test09Shop() {
+    func test01aShop() {
         let app = launch("shop")
         XCTAssertTrue(app.buttons["restore"].waitForExistence(timeout: 10) || app.buttons["back"].exists)
         snap(app, "09_shop", wait: 2)
@@ -91,7 +91,7 @@ final class ScreenshotTests: XCTestCase {
         snap(app, "09b_shop_more", wait: 1.5)
     }
 
-    func test10Missions() {
+    func test01bMissions() {
         let app = launch("missions")
         XCTAssertTrue(app.buttons["back"].waitForExistence(timeout: 10))
         snap(app, "10_missions", wait: 2)
@@ -99,25 +99,25 @@ final class ScreenshotTests: XCTestCase {
         snap(app, "10b_achievements", wait: 1.5)
     }
 
-    func test11Daily() {
+    func test01cDaily() {
         let app = launch("daily")
         XCTAssertTrue(app.buttons["back"].waitForExistence(timeout: 10))
         snap(app, "11_daily", wait: 2)
     }
 
-    func test12Settings() {
+    func test01dSettings() {
         let app = launch("settings")
         XCTAssertTrue(app.buttons["back"].waitForExistence(timeout: 10))
         snap(app, "12_settings", wait: 2)
     }
 
-    func test13ArabicHome() {
+    func test01eArabicHome() {
         let app = launch("home", extra: ["-lang", "ar"])
         XCTAssertTrue(app.buttons["play"].waitForExistence(timeout: 10))
         snap(app, "13_ar_home", wait: 3)
     }
 
-    func test14ArabicGarageShop() {
+    func test89ArabicGarageShop() {
         let app = launch("garage", extra: ["-lang", "ar"])
         XCTAssertTrue(app.buttons["back"].waitForExistence(timeout: 10))
         snap(app, "14_ar_garage", wait: 3)
@@ -127,7 +127,7 @@ final class ScreenshotTests: XCTestCase {
         snap(app2, "14b_ar_shop", wait: 2)
     }
 
-    func test15PlayFromHome() {
+    func test87PlayFromHome() {
         let app = launch("home")
         XCTAssertTrue(app.buttons["play"].waitForExistence(timeout: 10))
         app.buttons["play"].tap()
