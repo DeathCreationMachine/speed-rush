@@ -21,7 +21,13 @@ struct SceneHost: UIViewRepresentable {
     }
     func updateUIView(_ uiView: SCNView, context: Context) {
         // freeze the 3D scene behind the results card: saves battery and lets the UI go idle
-        if uiView.isPlaying != playing { uiView.isPlaying = playing; uiView.rendersContinuously = playing }
+        // Behind the results card: keep drawing the last frame (never blank the view), but pause
+        // particles/actions and drop to 15 fps so the GPU is nearly idle.
+        let target = playing ? UIScreen.main.maximumFramesPerSecond : 15
+        if uiView.preferredFramesPerSecond != target {
+            uiView.scene?.isPaused = !playing
+            uiView.preferredFramesPerSecond = target
+        }
     }
 }
 
@@ -38,7 +44,7 @@ struct RaceScreen: View {
 
     var body: some View {
         ZStack {
-            SceneHost(scene: game.renderer.scene, pov: game.renderer.cameraNode)
+            SceneHost(scene: game.renderer.scene, pov: game.renderer.cameraNode, playing: game.phase != .results)
                 .ignoresSafeArea()
                 .gesture(steering)
             if game.phase == .racing || game.phase == .crashed || game.phase == .paused {
