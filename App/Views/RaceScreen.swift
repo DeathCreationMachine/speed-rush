@@ -38,7 +38,7 @@ struct RaceScreen: View {
 
     var body: some View {
         ZStack {
-            SceneHost(scene: game.renderer.scene, pov: game.renderer.cameraNode, playing: game.phase != .results)
+            SceneHost(scene: game.renderer.scene, pov: game.renderer.cameraNode)
                 .ignoresSafeArea()
                 .gesture(steering)
             if game.phase == .racing || game.phase == .crashed || game.phase == .paused {

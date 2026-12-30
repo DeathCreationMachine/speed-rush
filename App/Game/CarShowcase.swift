@@ -95,8 +95,8 @@ final class ShowcaseScene: ObservableObject {
 
     /// Full-screen Home framing: pull the camera back so the whole car sits between the logo and the buttons.
     func useHomeFraming() {
-        camera.position = SCNVector3(8.6, 3.1, 11.4)
-        camera.look(at: SCNVector3(0, 0.75, 0))
+        camera.position = SCNVector3(11.2, 3.6, 14.8)
+        camera.look(at: SCNVector3(0, 0.3, 0))
     }
 }
 
