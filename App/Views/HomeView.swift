@@ -26,7 +26,7 @@ struct HomeView: View {
             .padding(.horizontal, 18)
             .padding(.bottom, 8)
         }
-        .onAppear { showcase.show(car, loadout: app.profile.loadout(for: car.id)) }
+        .onAppear { showcase.useHomeFraming(); showcase.show(car, loadout: app.profile.loadout(for: car.id)) }
         .onChange(of: app.profile.selectedCar) { _, _ in
             let c = Catalog.car(app.profile.selectedCar)
             showcase.show(c, loadout: app.profile.loadout(for: c.id))

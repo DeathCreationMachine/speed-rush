@@ -28,7 +28,7 @@ struct ResultsView: View {
                         Text(Fmt.int(s.score)).font(Theme.digits(56)).foregroundStyle(.white)
                     }
                     LazyVGrid(columns: [GridItem(.flexible()), GridItem(.flexible())], spacing: 10) {
-                        statTile(L("res.distance", "Distance"), Fmt.metres(s.distance), "road.lanes")
+                        statTile(L("res.distance", "Distance"), Fmt.metres(s.distance), "flag.checkered")
                         statTile(L("res.near", "Near misses"), Fmt.int(s.nearMisses), "bolt.fill")
                         statTile(L("res.combo", "Best combo"), "x\(s.bestCombo)", "flame.fill")
                         statTile(L("res.top", "Top speed"), "\(s.topSpeedKmh) km/h", "speedometer")

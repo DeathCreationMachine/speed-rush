@@ -90,6 +90,12 @@ final class ShowcaseScene: ObservableObject {
     }
 
     func pause(_ paused: Bool) { turntable.isPaused = paused }
+
+    /// Full-screen Home framing: pull the camera back so the whole car sits between the logo and the buttons.
+    func useHomeFraming() {
+        camera.position = SCNVector3(8.6, 3.1, 11.4)
+        camera.look(at: SCNVector3(0, 0.75, 0))
+    }
 }
 
 struct ShowcaseView: UIViewRepresentable {

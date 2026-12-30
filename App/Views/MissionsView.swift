@@ -75,7 +75,7 @@ struct MissionRow: View {
     }
     private var icon: String {
         switch mission.type {
-        case .driveTotal, .driveSingleRun: return "road.lanes"
+        case .driveTotal, .driveSingleRun: return "flag.checkered"
         case .collectCoins: return "circle.circle.fill"
         case .nearMisses, .comboX: return "bolt.fill"
         case .overtakes: return "car.2.fill"

@@ -133,7 +133,7 @@ struct HUDView: View {
                     Text(Fmt.int(h.score)).font(Theme.digits(38)).foregroundStyle(.white)
                         .contentTransition(.numericText())
                     HStack(spacing: 10) {
-                        Label(Fmt.metres(h.distance), systemImage: "road.lanes").font(Theme.body(14))
+                        Label(Fmt.metres(h.distance), systemImage: "flag.checkered").font(Theme.body(14))
                         if h.multiplier > 1.01 {
                             Text("x" + String(format: "%.2g", h.multiplier)).font(Theme.digits(15)).foregroundStyle(Theme.gold)
                         }
