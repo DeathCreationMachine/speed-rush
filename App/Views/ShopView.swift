@@ -142,17 +142,28 @@ struct BundleCard: View {
 struct GemCard: View {
     let info: ProductInfo
     @ObservedObject var store: StoreManager
+    private var gemStack: Int { min(4, 1 + info.gems / 600) }
+    private func gemX(_ i: Int) -> CGFloat {
+        let spread: CGFloat = CGFloat(min(3, info.gems / 600)) * 5
+        return CGFloat(i) * 10 - spread
+    }
+    private func gemY(_ i: Int) -> CGFloat { i % 2 == 0 ? 0 : -6 }
+    private var bonusPercent: Int {
+        let price: Double = Double(info.usdPrice) ?? 1
+        let perDollar: Double = Double(info.gems) / price
+        return Int((perDollar / 101 - 1) * 100)
+    }
     var body: some View {
         VStack(spacing: 8) {
             ZStack {
-                ForEach(0..<min(4, 1 + info.gems / 600), id: \.self) { i in
-                    GemIcon(size: 30).offset(x: CGFloat(i) * 10 - CGFloat(min(3, info.gems / 600)) * 5, y: CGFloat(i % 2) * -6)
+                ForEach(0..<gemStack, id: \.self) { i in
+                    GemIcon(size: 30).offset(x: gemX(i), y: gemY(i))
                 }
             }
             .frame(height: 40)
             Text(Fmt.int(info.gems)).font(Theme.digits(24)).foregroundStyle(.white)
             if info.gems >= 550 {
-                Text(L("shop.bonus", "+%d%% bonus", Int((Double(info.gems) / (Double(info.usdPrice) ?? 1) / 101 - 1) * 100)))
+                Text(L("shop.bonus", "+%d%% bonus", bonusPercent))
                     .font(Theme.title(11)).foregroundStyle(Theme.good)
             } else { Text(" ").font(Theme.title(11)) }
             PriceButton(id: info.id, fallback: info.usdPrice, store: store)
